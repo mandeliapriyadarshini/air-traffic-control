@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SkyControl | Arrivals &amp; Departures</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><div class="logo">✈</div> SkyControl</div>
+    <nav class="nav">
+      <a href="/">Radar</a>
+      <a href="/board.html" class="active">Arrivals &amp; Departures</a>
+      <a href="/dashboard.html">Operations</a>
+    </nav>
+    <div class="clockbox">
+      <span class="pill" id="policyPill">–</span>
+      <span class="pill" id="statePill">–</span>
+      <span class="clock" id="clock">--:--</span>
+      <span class="live-dot" id="liveDot" title="Live connection"></span>
+    </div>
+  </header>
+
+  <main class="board-grid">
+    <section class="board">
+      <div class="board-title">🛬 Arrivals</div>
+      <table>
+        <thead><tr><th>Time</th><th>Flight</th><th>From</th><th>Aircraft</th><th>Status</th><th>Gate</th></tr></thead>
+        <tbody id="arrivals"></tbody>
+      </table>
+    </section>
+    <section class="board">
+      <div class="board-title">🛫 Departures</div>
+      <table>
+        <thead><tr><th>Time</th><th>Flight</th><th>To</th><th>Aircraft</th><th>Status</th><th>Gate</th></tr></thead>
+        <tbody id="departures"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    // Turns an engine status into the words and colour a real airport board would show.
+    function arrivalStatus(f, now) {
+      switch (f.status) {
+        case "APPROACHING": return ["Expected " + clockText(f.expectedAt), "grey"];
+        case "HOLDING": return [f.priority === "EMERGENCY" ? "EMERGENCY" : "Delayed · holding", f.priority === "NORMAL" ? "amber" : "red"];
+        case "LANDING": return ["Landing", "green"];
+        case "TAXIING_IN": return ["Landed " + clockText(f.runwayStart), "green"];
+        case "AT_GATE": return [f.finishedAt >= 0 ? "Arrived" : "At gate", "green"];
+        case "DIVERTED": return ["Diverted", "red"];
+        default: return [f.status, "grey"];
+      }
+    }
+    function departureStatus(f) {
+      switch (f.status) {
+        case "READY_FOR_DEPARTURE": return [f.priority === "EMERGENCY" ? "EMERGENCY" : "Waiting for runway", f.priority === "EMERGENCY" ? "red" : "amber"];
+        case "TAKING_OFF": return ["Taking off", "green"];
+        case "DEPARTED": return ["Departed " + clockText(f.runwayStart), "grey"];
+        default: return [f.status, "grey"];
+      }
+    }
+    function row(f, statusFn, now) {
+      const [text, cls] = statusFn(f, now);
+      const time = f.kind === "ARRIVAL" ? f.expectedAt : f.createdAt;
+      return `<tr><td class="num">${clockText(time)}</td><td class="flt">${esc(f.callsign)}</td>
+        <td>${esc(f.airport)}</td><td>${esc(f.model)}</td>
+        <td class="st ${cls}">${esc(text)}</td><td class="num">${esc(f.gate || "–")}</td></tr>`;
+    }
+    connectLive(s => {
+      const all = s.flights.concat(s.finished);
+      const arrivals = all.filter(f => f.kind === "ARRIVAL").sort((a, b) => a.expectedAt - b.expectedAt);
+      const departures = all.filter(f => f.kind === "DEPARTURE").sort((a, b) => a.createdAt - b.createdAt);
+      // show what matters now: recent history and everything still to come
+      const arr = arrivals.filter(f => f.finishedAt < 0 || s.time - f.finishedAt < 40).slice(-16);
+      const dep = departures.filter(f => f.finishedAt < 0 || s.time - f.finishedAt < 40).slice(-16);
+      $("arrivals").innerHTML = arr.map(f => row(f, arrivalStatus, s.time)).join("")
+        || `<tr><td colspan="6" class="empty">No arrivals yet</td></tr>`;
+      $("departures").innerHTML = dep.map(f => row(f, departureStatus, s.time)).join("")
+        || `<tr><td colspan="6" class="empty">First departures appear after aircraft turn around (30-120 min)</td></tr>`;
+    });
+  </script>
+</body>
+</html>

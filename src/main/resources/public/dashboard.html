@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SkyControl | Operations</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><div class="logo">✈</div> SkyControl</div>
+    <nav class="nav">
+      <a href="/">Radar</a>
+      <a href="/board.html">Arrivals &amp; Departures</a>
+      <a href="/dashboard.html" class="active">Operations</a>
+    </nav>
+    <div class="clockbox">
+      <span class="pill" id="policyPill">–</span>
+      <span class="pill" id="statePill">–</span>
+      <span class="clock" id="clock">--:--</span>
+      <span class="live-dot" id="liveDot" title="Live connection"></span>
+    </div>
+  </header>
+
+  <main>
+    <section class="kpis">
+      <div class="kpi"><small>Landings</small><span class="num" id="kLand">0</span></div>
+      <div class="kpi"><small>Departures</small><span class="num" id="kDep">0</span></div>
+      <div class="kpi"><small>Avg arrival delay</small><span class="num" id="kArrDelay">0</span></div>
+      <div class="kpi"><small>Avg departure delay</small><span class="num" id="kDepDelay">0</span></div>
+      <div class="kpi"><small>On time (≤15 min)</small><span class="num" id="kOnTime">100%</span></div>
+      <div class="kpi"><small>Diversions</small><span class="num" id="kDiv">0</span></div>
+      <div class="kpi"><small>Holding now</small><span class="num" id="kHold">0</span></div>
+      <div class="kpi"><small>Gates in use</small><span class="num" id="kGates">0</span></div>
+    </section>
+
+    <div class="dash-grid">
+      <!-- control -->
+      <div class="panel">
+        <div class="panel-head"><h3>Control</h3></div>
+        <label>Scheduling policy</label>
+        <div class="btn-group" id="policyBtns">
+          <button class="ghost" data-policy="FCFS">FCFS</button>
+          <button class="ghost" data-policy="PRIORITY">Priority</button>
+        </div>
+        <p class="muted" id="policyDesc" style="font-size:12px;margin:8px 0 14px"></p>
+
+        <label>Speed</label>
+        <div class="actions" style="margin-bottom:14px">
+          <button id="pauseBtn">Pause</button>
+          <div class="btn-group" id="speedBtns">
+            <button class="ghost small" data-speed="1">1x</button>
+            <button class="ghost small" data-speed="2">2x</button>
+            <button class="ghost small" data-speed="5">5x</button>
+            <button class="ghost small" data-speed="10">10x</button>
+          </div>
+        </div>
+
+        <label>Random traffic: <b id="trafficVal">–</b> arrivals / hour</label>
+        <input type="range" id="traffic" min="0" max="60" step="2" style="width:100%">
+      </div>
+
+      <!-- events -->
+      <div class="panel">
+        <div class="panel-head"><h3>Trigger an event</h3></div>
+        <label>MAYDAY (emergency)</label>
+        <div class="actions" style="margin-bottom:14px">
+          <select id="maydaySel" style="flex:1"></select>
+          <button id="maydayBtn">MAYDAY</button>
+        </div>
+        <label>Storm closes a runway</label>
+        <div class="actions" style="margin-bottom:14px">
+          <select id="stormRunway"><option>30L</option><option>30R</option></select>
+          <select id="stormMinutes"><option value="20">20 min</option><option value="45" selected>45 min</option><option value="90">90 min</option></select>
+          <button id="stormBtn">Close runway</button>
+        </div>
+        <label>Traffic surge</label>
+        <div class="actions">
+          <button class="ghost" data-surge="5">+5 arrivals</button>
+          <button class="ghost" data-surge="10">+10 arrivals</button>
+        </div>
+      </div>
+
+      <!-- add flight -->
+      <div class="panel">
+        <div class="panel-head"><h3>Add an arrival</h3></div>
+        <form id="addForm">
+          <div class="form-row">
+            <div><label>Callsign</label><input name="callsign" placeholder="EK512" required></div>
+            <div><label>Airline</label><input name="airline" placeholder="Emirates"></div>
+          </div>
+          <div class="form-row">
+            <div><label>Aircraft</label><select name="model" id="modelSel"></select></div>
+            <div><label>From</label><input name="origin" placeholder="London" required></div>
+          </div>
+          <div class="form-row">
+            <div><label>Minutes out</label><input name="minutesOut" type="number" value="20" min="1" required></div>
+            <div><label>Fuel (minutes)</label><input name="fuel" type="number" value="45" min="1" required></div>
+          </div>
+          <button type="submit" style="width:100%">Add to radar</button>
+        </form>
+      </div>
+
+      <!-- runways -->
+      <div class="panel wide">
+        <div class="panel-head"><h3>Runways · who's next</h3></div>
+        <div id="runways"></div>
+      </div>
+
+      <!-- gates -->
+      <div class="panel">
+        <div class="panel-head"><h3>Gates</h3><span class="muted" id="gateCount"></span></div>
+        <div class="gates" id="gates"></div>
+      </div>
+
+      <!-- experiment -->
+      <div class="panel wide">
+        <div class="panel-head">
+          <h3>Policy experiment: FCFS vs Priority on identical traffic</h3>
+          <div class="actions">
+            <button id="expBtn">Run experiment</button>
+            <button class="ghost small" id="expCsv">Download CSV</button>
+          </div>
+        </div>
+        <div class="actions" style="margin-bottom:10px">
+          <label style="margin:0">Traffic</label><input id="expRate" type="number" value="30" min="5" max="60" style="width:80px">
+          <label style="margin:0">arrivals/hour for</label><input id="expMin" type="number" value="240" min="60" max="1440" style="width:90px">
+          <label style="margin:0">minutes · seed</label><input id="expSeed" type="number" value="7" style="width:80px">
+        </div>
+        <p class="muted" style="font-size:12px;margin:0 0 10px">Both policies get the same flights, a one-hour storm on 30L from minute 60, and one MAYDAY at minute 75.</p>
+        <div id="expOut" class="empty">Click "Run experiment" to compare the two policies.</div>
+      </div>
+
+      <!-- exports -->
+      <div class="panel">
+        <div class="panel-head"><h3>Reports</h3></div>
+        <p class="muted" style="font-size:13px">Every landing, take-off and diversion is saved to the SQLite database as it happens.</p>
+        <button class="ghost" id="flightsCsv" style="width:100%">Download flights report (CSV)</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>
