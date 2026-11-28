@@ -90,7 +90,7 @@ function wireClearButtons(root) {
 }
 
 // ===================================================================================
-//  Top bar: mode switch, score and file tools are added to every page
+//  Top bar: mode switch and file tools are added to every page
 // ===================================================================================
 function buildTopbar() {
   const nav = document.querySelector(".topbar .nav");
@@ -104,8 +104,7 @@ function buildTopbar() {
     <input type="file" id="openFile" accept=".csv,.txt,text/csv" class="hidden">`;
   nav.after(tools);
   clockbox.insertAdjacentHTML("afterbegin", `
-    <div class="mode" id="modeBtns"><button data-mode="AUTO">Auto</button><button data-mode="MANUAL">Manual</button></div>
-    <span class="pill score" id="scorePill" title="Score (manual mode)">Score 0</span>`);
+    <div class="mode" id="modeBtns"><button data-mode="AUTO">Auto</button><button data-mode="MANUAL">Manual</button></div>`);
   document.querySelectorAll("#modeBtns button").forEach(b => b.onclick = () => post("mode", { mode: b.dataset.mode }).catch(() => {}));
   $("planBtn").onclick = openFlightPlan;
   $("openBtn").onclick = () => { $("openFile").value = ""; $("openFile").click(); };
@@ -113,7 +112,7 @@ function buildTopbar() {
   $("exportBtn").onclick = exportReport;
 }
 
-/** Fills in the shared top bar (clock, policy, mode, score, live dot) on every page. */
+/** Fills in the shared top bar (clock, policy, mode, live dot) on every page. */
 function updateTopbar(s) {
   if ($("clock")) $("clock").textContent = clockText(s.time);
   if ($("policyPill")) {                       // the policy only matters while the scheduler is in charge
@@ -122,13 +121,6 @@ function updateTopbar(s) {
   }
   if ($("statePill")) $("statePill").textContent = s.paused ? "PAUSED" : s.speed + "x";
   document.querySelectorAll("#modeBtns button").forEach(b => b.classList.toggle("on", b.dataset.mode === s.mode));
-  const sp = $("scorePill");
-  if (sp) {
-    sp.textContent = "Score " + s.score.score;
-    sp.classList.toggle("neg", s.score.score < 0);
-    const last = s.score.recent[0];
-    sp.title = last ? `Last: ${last.points > 0 ? "+" : ""}${last.points} ${last.reason}` : "Score goes up for on-time landings, down for unsafe clearances and diversions";
-  }
 }
 
 /** Opens the live feed; calls onState(state) twice a second. Reconnects automatically. */
@@ -258,7 +250,7 @@ function renderFlightDetail() {
     <div class="act-group">
       <h3>Runway clearance ${manual ? "" : `<span class="badge b-normal" style="margin-left:6px">AUTO mode</span>`}</h3>
       <div class="rw-buttons">${rwButtons}</div>
-      <div class="why">${manual ? (waiting ? "Red buttons mean it is too soon: clearing anyway is refused and costs points." : esc(notWaiting))
+      <div class="why">${manual ? (waiting ? "Red buttons mean it is too soon: the tower will refuse the clearance and say when it is safe." : esc(notWaiting))
         : "In Auto mode the scheduler clears flights. Switch Mode → Manual in the top bar to do it yourself."}</div>
     </div>
     <div class="act-group">

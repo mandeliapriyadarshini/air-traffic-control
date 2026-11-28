@@ -38,11 +38,11 @@ public class CsvExporter {
     }
 
     /**
-     * The "Export report" file: a summary of the run (statistics and score) followed by every flight.
+     * The "Export report" file: a summary of the run (statistics) followed by every flight.
      * Written to the exports folder and returned so it can also be downloaded.
      */
     public Path exportReport(List<Flight> flights, long now, com.skycontrol.engine.Statistics stats,
-                             com.skycontrol.engine.Scoreboard score, String mode, String policy, int run) throws IOException {
+                             String mode, String policy, int run) throws IOException {
         Path file = newFile("report_run" + run);
         try (BufferedWriter out = new BufferedWriter(new FileWriter(file.toFile()))) {
             out.write("SkyControl report,run " + run);
@@ -55,8 +55,6 @@ public class CsvExporter {
                     {"Avg arrival delay (min)", String.valueOf(stats.getAverageArrivalDelay())},
                     {"Avg departure delay (min)", String.valueOf(stats.getAverageDepartureDelay())},
                     {"On time %", String.valueOf(stats.getOnTimePercent())},
-                    {"Controller score", String.valueOf(score.getScore())},
-                    {"Unsafe clearances", String.valueOf(score.getUnsafeClearances())},
             };
             for (String[] row : summary) {
                 out.write(row[0] + "," + row[1]);

@@ -30,7 +30,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-/** Tests for Stage 8: manual control, the score, flight actions, flight plans and schedule files. */
+/** Tests for Stage 8: manual control, flight actions, flight plans and schedule files. */
 public class ControllerFeaturesTest {
 
     private static Flight arrival(String callsign, String model, int fuel, long now, int minutesOut) throws Exception {
@@ -99,14 +99,17 @@ public class ControllerFeaturesTest {
     }
 
     @Test
-    public void unsafeClearanceCostsPoints() throws Exception {
+    public void busyRunwayIsRefusedWithClearTime() throws Exception {
         SimulationEngine e = manualWithHolding("EK380", "A380", "VJT1", "G650");
-        e.clearFlight("EK380", "30L");
+        e.clearFlight("EK380", "30L");             // on the runway until minute 4
         try {
-            e.clearFlight("VJT1", "30L");           // runway still busy
-        } catch (SkyControlException expected) { }
-        assertEquals(Scoreboard.UNSAFE_CLEARANCE, e.getScore().getScore());
-        assertEquals(1, e.getScore().getUnsafeClearances());
+            e.clearFlight("VJT1", "30L");
+            fail("runway is still busy");
+        } catch (SkyControlException ex) {
+            assertTrue(ex.getMessage().contains("EK380 is still on runway 30L"));
+            assertTrue(ex.getMessage().contains(SimTime.format(4)));
+        }
+        assertEquals(FlightStatus.HOLDING, e.getFlight("VJT1").getStatus());
     }
 
     @Test(expected = RunwayClosedException.class)
@@ -125,30 +128,13 @@ public class ControllerFeaturesTest {
     }
 
     @Test
-    public void onTimeLandingAndTakeOffEarnPoints() throws Exception {
-        SimulationEngine e = manualWithHolding("EK1", "A320");
-        e.clearFlight("EK1", "30L");
-        ticks(e, 2);
-        assertEquals(Scoreboard.ON_TIME_LANDING, e.getScore().getScore());
-    }
-
-    @Test
-    public void diversionCostsPointsInManualMode() throws Exception {
+    public void unclearedFlightDivertsWhenFuelRunsOut() throws Exception {
         SimulationEngine e = new SimulationEngine(new FcfsPolicy(), 1);
         e.setMode(ControlMode.MANUAL);
         e.addArrival(arrival("EK1", "A320", 12, 0, 1));
         ticks(e, 10);                               // nobody clears it: fuel runs out
         assertEquals(1, e.getStats().getDiversions());
-        assertEquals(Scoreboard.DIVERSION, e.getScore().getScore());
-    }
-
-    @Test
-    public void autoModeDoesNotChangeTheScore() throws Exception {
-        SimulationEngine e = new SimulationEngine(new FcfsPolicy(), 1);
-        e.addArrival(arrival("EK1", "A320", 60, 0, 1));
-        ticks(e, 6);
-        assertEquals(1, e.getStats().getLandings());
-        assertEquals(0, e.getScore().getScore());
+        assertNull(e.getFlight("EK1"));
     }
 
     @Test
@@ -402,7 +388,6 @@ public class ControllerFeaturesTest {
         assertEquals(0, e.getNow());
         assertTrue(e.getActiveFlights().isEmpty());
         assertEquals(0, e.getStats().getLandings());
-        assertEquals(0, e.getScore().getScore());
         assertEquals(2, e.getRunNumber());
         assertEquals(ControlMode.MANUAL, e.getMode());   // the controller's choice is kept
         for (Gate g : e.getGates()) assertTrue(g.isFree());
@@ -415,9 +400,9 @@ public class ControllerFeaturesTest {
         ticks(e, 3);
         Path dir = Files.createTempDirectory("skyreport");
         Path file = new CsvExporter(dir).exportReport(e.getActiveFlights(), e.getNow(), e.getStats(),
-                e.getScore(), e.getMode().name(), e.getPolicy().getName(), e.getRunNumber());
+                e.getMode().name(), e.getPolicy().getName(), e.getRunNumber());
         String text = Files.readString(file);
-        assertTrue(text.contains("Controller score," + Scoreboard.ON_TIME_LANDING));
+        assertTrue(text.contains("Landings,1"));
         assertTrue(text.contains("Control mode,MANUAL"));
         assertTrue(text.contains("EK1,Test Air,A320"));
     }

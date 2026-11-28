@@ -62,8 +62,6 @@ h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: v
 .clockbox { margin-left: auto; display: flex; align-items: center; gap: 12px; }
 .clock { font-family: var(--mono); font-size: 22px; font-weight: 600; }
 .pill { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(255,255,255,.16); white-space: nowrap; }
-.pill.score { background: var(--white); color: var(--navy); cursor: default; }
-.pill.score.neg { color: var(--red); }
 .live-dot { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.35); display: inline-block; }
 .live-dot.on { background: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.3); }
 .mode { display: inline-flex; background: rgba(255,255,255,.12); border-radius: 8px; padding: 2px; }
@@ -214,12 +212,6 @@ mark { background: #fff1a8; color: inherit; border-radius: 2px; }
 table.simple { width: 100%; border-collapse: collapse; font-size: 13px; }
 table.simple th, table.simple td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
 table.simple th { color: var(--navy); font-weight: 700; font-size: 12px; }
-.points { list-style: none; margin: 0; padding: 0; font-size: 13px; max-height: 220px; overflow-y: auto; }
-.points li { display: grid; grid-template-columns: 48px 44px 1fr; gap: 6px; padding: 5px 0; border-bottom: 1px solid var(--line); }
-.points .plus { color: var(--blue); font-weight: 700; font-family: var(--mono); }
-.points .minus { color: var(--red); font-weight: 700; font-family: var(--mono); }
-.big-score { font-size: 40px; font-weight: 800; color: var(--navy); font-family: var(--mono); }
-.big-score.neg { color: var(--red); }
 
 /* ---------- windows (flight details, flight plan, open schedule) ---------- */
 .modal-back { position: fixed; inset: 0; background: rgba(11, 37, 89, .45); display: grid; place-items: center; z-index: 50; padding: 16px; }

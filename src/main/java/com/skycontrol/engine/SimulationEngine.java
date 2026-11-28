@@ -56,7 +56,6 @@ public class SimulationEngine {
     private GateManager gates;
     private RunwayScheduler scheduler;
     private Statistics stats = new Statistics();
-    private Scoreboard score = new Scoreboard();
     private ControlMode mode = ControlMode.AUTO;
     private int runNumber = 1;
     private final Deque<LogEntry> log = new ArrayDeque<>();
@@ -78,7 +77,7 @@ public class SimulationEngine {
 
     /**
      * Starts a fresh run (used when a new schedule file is opened): empty sky, empty gates,
-     * clock back to 18:00, statistics and score back to zero. Policy and mode are kept.
+     * clock back to 18:00, statistics back to zero. Policy and mode are kept.
      */
     public synchronized void reset() {
         now = 0;
@@ -91,7 +90,6 @@ public class SimulationEngine {
         gates = GateManager.defaultLayout();
         scheduler = new RunwayScheduler(scheduler.getPolicy());
         stats = new Statistics();
-        score = new Scoreboard();
         runNumber++;
         log(LogEntry.Level.INFO, null, "New run started (run " + runNumber + ").");
     }
@@ -121,12 +119,10 @@ public class SimulationEngine {
             if (f == null) continue;
             if (f.isArrival()) {
                 stats.recordLanding(f.getDelay(now));
-                if (mode == ControlMode.MANUAL) score.landing(now, f.getCallsign(), f.getDelay(now));
                 taxiUntil.put(f.getCallsign(), now + TAXI_MINUTES);
                 changeStatus(f, FlightStatus.TAXIING_IN);
             } else {
                 stats.recordDeparture(f.getDelay(now));
-                if (mode == ControlMode.MANUAL) score.departure(now, f.getCallsign(), f.getDelay(now));
                 f.setFinishedAt(now);
                 changeStatus(f, FlightStatus.DEPARTED);
                 active.remove(f.getCallsign());
@@ -292,7 +288,7 @@ public class SimulationEngine {
     /**
      * MANUAL mode: the controller clears one flight onto one runway.
      * Refuses (with a reason) if the flight is not waiting, the runway is closed or busy,
-     * or the wake gap behind the previous aircraft has not passed yet. Unsafe attempts cost points.
+     * or the wake gap behind the previous aircraft has not passed yet. Unsafe attempts are logged.
      */
     public synchronized void clearFlight(String callsign, String runwayId) throws SkyControlException {
         if (mode != ControlMode.MANUAL) throw new SkyControlException("Switch to Manual mode to give clearances yourself.");
@@ -320,7 +316,6 @@ public class SimulationEngine {
     }
 
     private void unsafe(Flight f, String why) {
-        score.add(now, Scoreboard.UNSAFE_CLEARANCE, "Unsafe clearance for " + f.getCallsign() + ": " + why);
         log(LogEntry.Level.WARNING, f.getCallsign(), "Unsafe clearance refused for " + f.getCallsign() + ": " + why + ".");
     }
 
@@ -414,7 +409,6 @@ public class SimulationEngine {
         active.remove(f.getCallsign());
         finish(f);
         stats.recordDiversion();
-        if (mode == ControlMode.MANUAL) score.add(now, Scoreboard.DIVERSION, f.getCallsign() + " diverted");
         log(LogEntry.Level.EMERGENCY, f.getCallsign(), reason + " Diverted to Abu Dhabi.");
     }
 
@@ -452,7 +446,6 @@ public class SimulationEngine {
         m.put("policyDescription", scheduler.getPolicy().getDescription());
         m.put("mode", mode);
         m.put("run", runNumber);
-        m.put("score", score);
         m.put("planned", new ArrayList<>(planned));
         m.put("runways", new ArrayList<>(runways));
         m.put("gates", gates.getGates());
@@ -487,7 +480,6 @@ public class SimulationEngine {
     public synchronized SchedulingPolicy getPolicy() { return scheduler.getPolicy(); }
     public synchronized List<Runway> getRunways() { return new ArrayList<>(runways); }
     public synchronized ControlMode getMode() { return mode; }
-    public synchronized Scoreboard getScore() { return score; }
     public synchronized List<FlightPlan> getPlanned() { return new ArrayList<>(planned); }
     public synchronized List<Gate> getGates() { return gates.getGates(); }
     public synchronized int getRunNumber() { return runNumber; }

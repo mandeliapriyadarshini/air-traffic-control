@@ -224,7 +224,7 @@ public class ApiHandler implements HttpHandler {
     private Path exportReport() throws IOException {
         List<Flight> all = new ArrayList<>(engine.getFinishedFlights());
         all.addAll(engine.getActiveFlights());
-        return exporter.exportReport(all, engine.getNow(), engine.getStats(), engine.getScore(),
+        return exporter.exportReport(all, engine.getNow(), engine.getStats(),
                 engine.getMode().name(), engine.getPolicy().getName(), engine.getRunNumber());
     }
 

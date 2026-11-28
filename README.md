@@ -9,7 +9,6 @@ SkyControl simulates a busy two-runway hub airport on a sped-up clock (**1 secon
 ## Stage 8: you run the airport
 
 - **Manual control mode**: switch **Mode → Manual** in the top bar. Nothing lands or takes off until you select a flight and press **Clear on 30L** or **Clear on 30R** (in the queues on the Radar, under each runway on Operations, or in the flight details window). Clearing a plane too soon behind a heavy jet is **refused** with a message saying when it becomes safe.
-- **Score** in the top bar: **+10** on-time landing, **+5** on-time take-off, **−15** unsafe clearance, **−40** diversion.
 - **Flight details window**: double-click a flight on a board, click a plane on the radar, or click a parked aircraft on a gate. From there: clear it, send it to the back of the queue, declare MAYDAY, divert it, or move it to another gate. Buttons only work when the action makes sense for that flight.
 - **File a flight plan** (**+ Flight plan**): add your own flight and its return flight. Mistakes show in red: wrong time format, bad flight number, a time in the past, not enough fuel, or a departure before the turnaround is done.
 - **Open schedule / Export report** with normal file pickers. Opening a schedule saves the current run as a report and starts a new one. A broken file shows every bad line and the current run keeps going.
@@ -48,11 +47,11 @@ Or in **VS Code / IntelliJ**: open the folder, open `src/main/java/com/skycontro
 
 | Command | What it does |
 |---|---|
-| `mvn test` | runs the 57 unit tests |
+| `mvn test` | runs the 55 unit tests |
 | `java -cp target/classes com.skycontrol.sim.PolicyExperiment` | prints the policy comparison in the terminal |
 | `PORT=9090 java -jar target/skycontrol.jar` | runs on another port |
 
-**Manual-mode demo:** press **Manual**, then clear the first plane in the landing queue on 30L. Immediately try to clear a business jet on 30L too: the tower refuses ("too close behind the SUPER aircraft… safe at 18:26") and the score drops by 15. Wait for the time shown and clear it again.
+**Manual-mode demo:** press **Manual**, then clear the first plane in the landing queue on 30L. Immediately try to clear a business jet on 30L too: the tower refuses ("too close behind the SUPER aircraft… safe at 18:26"). Wait for the time shown and clear it again.
 
 **Demo tip:** open the radar on the laptop and the arrivals board on a phone (same Wi-Fi, `http://<laptop-IP>:8080/board.html`). On the Operations page, close runway 30L with a storm, press *+10 arrivals*, then declare a MAYDAY and watch that flight jump the queue on the radar.
 
@@ -76,7 +75,7 @@ src/main/java/com/skycontrol/
 ├── policy/                SchedulingPolicy (interface) → FcfsPolicy, PriorityPolicy; PolicyFactory
 ├── engine/                SimulationEngine (the tower), RunwayScheduler, GateManager,
 │                          FlightListener (interface), Statistics, LogEntry,
-│                          Scoreboard, FlightPlan (record), FlightPlanValidator
+│                          FlightPlan (record), FlightPlanValidator
 ├── event/                 SimEvent (interface) → MaydayEvent, RunwayClosureEvent,
 │                          RunwayReopenEvent, TrafficSurgeEvent
 ├── exceptions/            SkyControlException → RunwayClosed, GateUnavailable,
@@ -90,7 +89,7 @@ src/main/java/com/skycontrol/
 └── util/                  Json, JsonSerializable
 src/main/resources/public/ index.html (radar), board.html, dashboard.html, css/, js/
                            (common.js holds the top bar and the three windows)
-src/test/java/             SkyControlTest (23 tests), ControllerFeaturesTest (34 tests)
+src/test/java/             SkyControlTest (23 tests), ControllerFeaturesTest (32 tests)
 data/schedule.csv          planned arrivals (edit to change the evening's traffic)
 docs/WALKTHROUGH.md        plain-English explanation for the viva
 ```
@@ -110,7 +109,7 @@ docs/WALKTHROUGH.md        plain-English explanation for the viva
 | Multithreading | simulation clock thread, traffic generator thread, live-feed thread; `synchronized` engine; `volatile` flags |
 | File handling | `ScheduleLoader` reads CSV with `BufferedReader` + `StringTokenizer`; `CsvExporter` writes reports |
 | JDBC | `SqliteStorage`: `flights`, `runway_log` and `events` tables, `PreparedStatement` |
-| Enums, records, lambdas | `FlightStatus`, `Priority`, `WakeCategory` (with a separation table), `ControlMode`; `LogEntry`, `FlightPlan`, `Scoreboard.Change` records; `Predicate` lambda in the validator |
+| Enums, records, lambdas | `FlightStatus`, `Priority`, `WakeCategory` (with a separation table), `ControlMode`; `LogEntry`, `FlightPlan` records; `Predicate` lambda in the validator |
 | Validation | `FlightPlanValidator` collects every mistake at once; the browser repeats the same rules so errors show in red while typing |
 
 ## Tech

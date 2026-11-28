@@ -128,9 +128,7 @@ Result at 30 arrivals/hour for 4 hours (seed 7):
 3. nobody is on the runway
 4. the wake gap behind the last aircraft has passed. If not, it throws `WakeSeparationException`, which carries `safeAt`, so the message can say "safe at 18:26"
 
-Checks 3 and 4 are *unsafe* clearances: the `Scoreboard` takes off 15 points. This is the same `Runway.earliestStartFor()` the automatic scheduler uses, so manual and auto follow the same safety rule.
-
-**Score.** `Scoreboard` only counts in manual mode: +10 on-time landing (≤ 15 min late), +5 on-time take-off, −15 unsafe clearance, −40 diversion. It keeps the last 12 changes for the Operations page.
+Checks 3 and 4 are *unsafe* clearances: they are refused and written to the tower log as warnings. This is the same `Runway.earliestStartFor()` the automatic scheduler uses, so manual and auto follow the same safety rule.
 
 **Flight details window.** One window in `common.js`, used by all three pages. Each button is enabled only when the engine would allow it (for example, "Divert" only for arrivals still in the air), and the engine checks again anyway, so a stale button can never break the rules.
 - *Send to back*: each queued flight has a **queue ticket**. Both policies sort by ticket after priority, so taking a new ticket moves the flight behind everyone of the same priority (a MAYDAY still goes first).

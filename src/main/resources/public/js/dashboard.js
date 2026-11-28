@@ -30,17 +30,6 @@ function render(s) {
 
   renderRunways(s);
   renderGates(s);
-  renderScore(s);
-}
-
-function renderScore(s) {
-  $("bigScore").textContent = s.score.score;
-  $("bigScore").classList.toggle("neg", s.score.score < 0);
-  $("modeBadge").textContent = s.mode;
-  $("modeBadge").className = "badge " + (s.mode === "MANUAL" ? "b-red" : "b-normal");
-  setHtml("points", s.score.recent.map(c => `<li><span class="num muted">${clockText(c.time)}</span>
-      <span class="${c.points >= 0 ? "plus" : "minus"}">${c.points > 0 ? "+" : ""}${c.points}</span><span>${esc(c.reason)}</span></li>`).join("")
-    || `<div class="empty">${s.mode === "MANUAL" ? "Clear your first flight to score." : "Switch to Manual mode to start scoring."}</div>`);
 }
 
 const lastHtml = {};

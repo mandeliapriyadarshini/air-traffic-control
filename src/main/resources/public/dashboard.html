@@ -132,17 +132,14 @@
         <div id="expOut" class="empty">Click "Run experiment" to compare the two policies.</div>
       </div>
 
-      <!-- score and reports -->
+      <!-- reports -->
       <div class="panel">
-        <div class="panel-head"><h3>Controller score</h3><span class="badge b-normal" id="modeBadge">AUTO</span></div>
-        <div class="big-score" id="bigScore">0</div>
-        <p class="muted" style="font-size:12px;margin:2px 0 10px">Manual mode only: +10 on-time landing, +5 on-time take-off, −15 unsafe clearance, −40 diversion.</p>
-        <ul class="points" id="points"></ul>
-        <div class="actions" style="margin-top:12px">
-          <button class="ghost small" id="reportBtn">Export report…</button>
-          <button class="ghost small" id="flightsCsv">Flights CSV</button>
+        <div class="panel-head"><h3>Reports</h3></div>
+        <p class="muted" style="font-size:13px">Every landing, take-off and diversion is saved to the SQLite database as it happens.</p>
+        <div class="actions">
+          <button class="ghost" id="reportBtn">Export report…</button>
+          <button class="ghost" id="flightsCsv">Flights CSV</button>
         </div>
-        <p class="muted" style="font-size:12px;margin:8px 0 0">Every landing, take-off and diversion is also saved to the SQLite database as it happens.</p>
       </div>
     </div>
   </main>
