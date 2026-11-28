@@ -37,6 +37,45 @@ public class CsvExporter {
         return file;
     }
 
+    /**
+     * The "Export report" file: a summary of the run (statistics and score) followed by every flight.
+     * Written to the exports folder and returned so it can also be downloaded.
+     */
+    public Path exportReport(List<Flight> flights, long now, com.skycontrol.engine.Statistics stats,
+                             com.skycontrol.engine.Scoreboard score, String mode, String policy, int run) throws IOException {
+        Path file = newFile("report_run" + run);
+        try (BufferedWriter out = new BufferedWriter(new FileWriter(file.toFile()))) {
+            out.write("SkyControl report,run " + run);
+            out.newLine();
+            String[][] summary = {
+                    {"Simulated time", com.skycontrol.sim.SimTime.format(0) + " to " + com.skycontrol.sim.SimTime.format(now)},
+                    {"Control mode", mode}, {"Policy", policy},
+                    {"Landings", String.valueOf(stats.getLandings())}, {"Departures", String.valueOf(stats.getDepartures())},
+                    {"Diversions", String.valueOf(stats.getDiversions())}, {"Emergencies", String.valueOf(stats.getEmergencies())},
+                    {"Avg arrival delay (min)", String.valueOf(stats.getAverageArrivalDelay())},
+                    {"Avg departure delay (min)", String.valueOf(stats.getAverageDepartureDelay())},
+                    {"On time %", String.valueOf(stats.getOnTimePercent())},
+                    {"Controller score", String.valueOf(score.getScore())},
+                    {"Unsafe clearances", String.valueOf(score.getUnsafeClearances())},
+            };
+            for (String[] row : summary) {
+                out.write(row[0] + "," + row[1]);
+                out.newLine();
+            }
+            out.newLine();
+            out.write("Callsign,Airline,Aircraft,Category,Type,From/To,Status,Priority,Runway,Gate,Delay (min)");
+            out.newLine();
+            for (Flight f : flights) {
+                out.write(String.join(",", f.getCallsign(), clean(f.getAirline()), f.getAircraft().getModel(),
+                        f.getAircraft().getCategoryName(), f.getKind().name(), clean(f.getOtherAirport()),
+                        f.getStatus().name(), f.getPriority().name(), orDash(f.getRunwayId()), orDash(f.getGateId()),
+                        String.valueOf(f.getDelay(now))));
+                out.newLine();
+            }
+        }
+        return file;
+    }
+
     public Path exportExperiment(List<PolicyExperiment.Result> results) throws IOException {
         Path file = newFile("policy_experiment");
         try (BufferedWriter out = new BufferedWriter(new FileWriter(file.toFile()))) {

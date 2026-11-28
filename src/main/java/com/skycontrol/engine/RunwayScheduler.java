@@ -50,12 +50,28 @@ public class RunwayScheduler {
 
     public void addArrival(Flight f, long now) {
         f.setQueuedAt(now);
+        f.takeQueueTicket();
         arrivals.add(f);
     }
 
     public void addDeparture(Flight f, long now) {
         f.setQueuedAt(now);
+        f.takeQueueTicket();
         departures.add(f);
+    }
+
+    /** Manual control: the controller sends a flight behind everyone else of the same priority. */
+    public boolean sendToBack(Flight f) {
+        PriorityQueue<Flight> q = arrivals.contains(f) ? arrivals : departures.contains(f) ? departures : null;
+        if (q == null) return false;
+        q.remove(f);
+        f.takeQueueTicket();
+        q.add(f);
+        return true;
+    }
+
+    public boolean isQueued(Flight f) {
+        return arrivals.contains(f) || departures.contains(f);
     }
 
     /**

@@ -5,11 +5,12 @@ const canvas = $("radar");
 const ctx = canvas.getContext("2d");
 let state = null;            // latest picture from the server
 let stateAt = 0;             // when it arrived (to animate smoothly between updates)
-let selected = null;         // callsign picked by the user
+let selected = null;         // callsign whose details window is open (ringed on the radar)
 const drawn = {};            // callsign -> {x, y} last drawn position (for smoothing)
 const hits = [];             // clickable aircraft positions for this frame
+const gateHits = [];         // clickable gate positions for this frame
 
-const RED = "#c8102e", INK = "#1d1d1f", AMBER = "#d97706", RING = "#f3c4ca", MUTED = "#9a9aa3";
+const RED = "#d6182c", BLUE = "#1d4ed8", NAVY = "#0b2559", AMBER = "#c96a00", RING = "#c9d7fb", MUTED = "#8b91a5";
 const MAX_MINUTES = 32;      // radar edge = 32 minutes from the airport
 
 // ------------------------------------------------------------------ geometry helpers
@@ -110,7 +111,7 @@ function draw() {
     const r = L.holdR + (m / MAX_MINUTES) * (L.R - L.holdR);
     ctx.strokeStyle = RING; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.arc(L.cx, L.cy, r, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = RED; ctx.fillText(m + " min", L.cx + 4, L.cy - r + 13);
+    ctx.fillStyle = BLUE; ctx.fillText(m + " min", L.cx + 4, L.cy - r + 13);
   }
   // holding ring
   ctx.setLineDash([4, 5]); ctx.strokeStyle = RING;
@@ -118,7 +119,7 @@ function draw() {
   ctx.setLineDash([]);
 
   // approach centreline from the east
-  ctx.setLineDash([6, 6]); ctx.strokeStyle = "#e3e3e8";
+  ctx.setLineDash([6, 6]); ctx.strokeStyle = "#dfe5f5";
   ctx.beginPath(); ctx.moveTo(L.runway["30L"].x1, L.runway["30L"].y); ctx.lineTo(L.cx + L.holdR, L.runway["30L"].y); ctx.stroke();
   ctx.setLineDash([]);
 
@@ -127,7 +128,7 @@ function draw() {
   // runways
   for (const r of state.runways) {
     const g = L.runway[r.id];
-    ctx.fillStyle = r.open ? "#3a3a40" : "#f7d4d9";
+    ctx.fillStyle = r.open ? NAVY : "#f9d3d8";
     ctx.fillRect(g.x2, g.y - 5, g.x1 - g.x2, 10);
     if (!r.open) {
       ctx.strokeStyle = RED; ctx.lineWidth = 2;
@@ -136,23 +137,26 @@ function draw() {
       ctx.strokeStyle = "#fff"; ctx.setLineDash([8, 8]); ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(g.x2 + 6, g.y); ctx.lineTo(g.x1 - 6, g.y); ctx.stroke(); ctx.setLineDash([]);
     }
-    ctx.fillStyle = r.open ? INK : RED;
+    ctx.fillStyle = r.open ? NAVY : RED;
     ctx.font = "bold 12px Inter, sans-serif";
     ctx.fillText(r.id + (r.open ? "" : "  CLOSED"), g.x1 + 8, g.y + 4);
   }
 
   // terminal and gates
   const span = L.rwLen * 1.1;
-  ctx.fillStyle = "#fdecee"; ctx.strokeStyle = RING;
+  ctx.fillStyle = "#eaf0ff"; ctx.strokeStyle = RING;
   ctx.fillRect(L.cx - span / 2 - 12, L.terminalY + 2, span + 24, 18);
   ctx.strokeRect(L.cx - span / 2 - 12, L.terminalY + 2, span + 24, 18);
+  gateHits.length = 0;
   for (const g of state.gates) {
     const p = gatePos(L, g.id);
-    ctx.fillStyle = g.occupant ? RED : "#fff";
-    ctx.strokeStyle = g.remote ? MUTED : RED;
-    ctx.beginPath(); ctx.rect(p.x - 3, p.y - 3, 6, 6); ctx.fill(); ctx.stroke();
+    const sel = g.occupant && g.occupant === selected;
+    ctx.fillStyle = sel ? RED : g.occupant ? BLUE : "#fff";
+    ctx.strokeStyle = sel ? RED : g.remote ? MUTED : BLUE;
+    ctx.beginPath(); ctx.rect(p.x - 3.5, p.y - 3.5, 7, 7); ctx.fill(); ctx.stroke();
+    if (g.occupant) gateHits.push({ callsign: g.occupant, x: p.x, y: p.y });
   }
-  ctx.fillStyle = RED; ctx.font = "11px Inter, sans-serif";
+  ctx.fillStyle = NAVY; ctx.font = "11px Inter, sans-serif";
   ctx.fillText("Terminal · gates A (large) · B (medium) · C (small) · R (remote)", L.cx - span / 2 - 10, L.terminalY + 36);
 
   // aircraft
@@ -181,12 +185,12 @@ function drawAircraft(f, p) {
   // priority colours only matter while the flight still needs the runway
   const stillUrgent = !["AT_GATE", "TAXIING_IN", "DEPARTED"].includes(f.status);
   const emergency = stillUrgent && f.priority === "EMERGENCY", low = stillUrgent && f.priority === "LOW_FUEL";
-  const color = emergency ? RED : low ? AMBER : INK;
+  const color = emergency ? RED : low ? AMBER : f.kind === "DEPARTURE" ? NAVY : BLUE;
   const size = onGround ? 3 : f.wake === "SUPER" ? 6 : f.wake === "HEAVY" ? 5 : f.wake === "LIGHT" ? 3.5 : 4.5;
 
   if (emergency) {   // pulsing ring
     const pulse = 10 + (performance.now() / 60) % 14;
-    ctx.strokeStyle = "rgba(200,16,46," + (1 - (pulse - 10) / 14) + ")"; ctx.lineWidth = 2;
+    ctx.strokeStyle = "rgba(214,24,44," + (1 - (pulse - 10) / 14) + ")"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(p.x, p.y, pulse, 0, Math.PI * 2); ctx.stroke();
   }
   if (selected === f.callsign) {
@@ -207,66 +211,55 @@ function drawAircraft(f, p) {
 }
 
 // ------------------------------------------------------------------ side panel
+const lastHtml = {};
+function setHtml(id, html) {        // only redraw a list when it changed, so buttons stay clickable
+  if (lastHtml[id] !== html) { $(id).innerHTML = html; lastHtml[id] = html; wireClearButtons($(id)); }
+}
+
 function render(s) {
   state = s; stateAt = performance.now();
+  if (!$("flightModal")) selected = null;
   $("pauseBtn").textContent = s.paused ? "Resume" : "Pause";
   document.querySelectorAll("#speedBtns button").forEach(b => b.classList.toggle("on", Number(b.dataset.speed) === s.speed));
   $("summary").textContent = `${s.flights.length} active · ${s.stats.holding} holding · ${s.stats.landings} landed · ${s.stats.diversions} diverted`;
+  $("manualBanner").classList.toggle("hidden", s.mode !== "MANUAL");
 
   const byCs = Object.fromEntries(s.flights.map(f => [f.callsign, f]));
   $("arrCount").textContent = s.arrivalQueue.length + " waiting";
-  $("arrQueue").innerHTML = s.arrivalQueue.map((cs, i) => {
+  setHtml("arrQueue", s.arrivalQueue.map((cs, i) => {
     const f = byCs[cs]; if (!f) return "";
-    return `<li data-cs="${cs}" class="${selected === cs ? "sel" : ""}"><span class="pos">${i + 1}</span>
-      <div><span class="cs">${esc(cs)}</span> ${priorityBadge(f.priority)}<div class="sub">${esc(f.model)} · from ${esc(f.airport)}</div></div>
-      <div>${fuelBar(f.fuel)}</div></li>`;
-  }).join("") || `<div class="empty">No aircraft holding</div>`;
+    return `<li data-cs="${cs}"><span class="pos">${i + 1}</span>
+      <div><span class="cs">${esc(cs)}</span> ${priorityBadge(f.priority)}<div class="sub">${esc(f.model)} · ${esc(f.wake.toLowerCase())} · from ${esc(f.airport)}</div></div>
+      <div class="right">${fuelBar(f.fuel)}${quickClearButtons(s, f)}</div></li>`;
+  }).join("") || `<div class="empty">No aircraft holding</div>`);
 
   $("depCount").textContent = s.departureQueue.length + " waiting";
-  $("depQueue").innerHTML = s.departureQueue.map((cs, i) => {
+  setHtml("depQueue", s.departureQueue.map((cs, i) => {
     const f = byCs[cs]; if (!f) return "";
-    return `<li data-cs="${cs}" class="${selected === cs ? "sel" : ""}"><span class="pos">${i + 1}</span>
-      <div><span class="cs">${esc(cs)}</span> ${priorityBadge(f.priority)}<div class="sub">${esc(f.model)} · to ${esc(f.airport)}</div></div>
-      <div class="num muted">${Math.max(0, s.time - f.expectedAt)}m wait</div></li>`;
-  }).join("") || `<div class="empty">No departures waiting</div>`;
+    return `<li data-cs="${cs}"><span class="pos">${i + 1}</span>
+      <div><span class="cs">${esc(cs)}</span> ${priorityBadge(f.priority)}<div class="sub">${esc(f.model)} · ${esc(f.wake.toLowerCase())} · to ${esc(f.airport)}</div></div>
+      <div class="right"><span class="num muted">${Math.max(0, s.time - f.expectedAt)}m wait</span>${quickClearButtons(s, f)}</div></li>`;
+  }).join("") || `<div class="empty">No departures waiting</div>`);
 
-  document.querySelectorAll(".queue li").forEach(li => li.onclick = () => { selected = li.dataset.cs; renderDetail(); });
-
-  $("log").innerHTML = s.log.slice(0, 25).map(e =>
-    `<li class="${e.level}"><span class="t">${clockText(e.time)}</span><span>${esc(e.message)}</span></li>`).join("");
-  renderDetail();
-}
-
-function renderDetail() {
-  const box = $("detail");
-  const f = state && (state.flights.find(x => x.callsign === selected) || state.finished.find(x => x.callsign === selected));
-  if (!f) { box.classList.add("hidden"); return; }
-  box.classList.remove("hidden");
-  const canMayday = (f.status === "APPROACHING" || f.status === "HOLDING" || f.status === "READY_FOR_DEPARTURE") && f.priority !== "EMERGENCY";
-  box.innerHTML = `<div class="panel-head"><h2 class="mono" style="color:var(--red)">${esc(f.callsign)}</h2>${priorityBadge(f.priority)}</div>
-    <div class="row"><span>Airline</span><span>${esc(f.airline)}</span></div>
-    <div class="row"><span>Aircraft</span><span>${esc(f.model)} (${esc(f.category)}, ${esc(f.wake)} wake)</span></div>
-    <div class="row"><span>${f.kind === "ARRIVAL" ? "From" : "To"}</span><span>${esc(f.airport)}</span></div>
-    <div class="row"><span>Status</span><span><b>${esc(f.status.replaceAll("_", " "))}</b></span></div>
-    ${f.fuel != null ? `<div class="row"><span>Fuel</span><span>${fuelBar(f.fuel)}</span></div>` : ""}
-    ${f.runway ? `<div class="row"><span>Runway</span><span>${esc(f.runway)}</span></div>` : ""}
-    ${f.gate ? `<div class="row"><span>Gate</span><span>${esc(f.gate)}</span></div>` : ""}
-    <div class="actions" style="margin-top:10px">
-      ${canMayday ? `<button id="maydayBtn">Declare MAYDAY</button>` : ""}
-      <button class="ghost small" id="closeDetail">Close</button>
-    </div>`;
-  if ($("maydayBtn")) $("maydayBtn").onclick = () => post("events", { type: "MAYDAY", callsign: f.callsign }).catch(() => {});
-  $("closeDetail").onclick = () => { selected = null; renderDetail(); };
+  setHtml("log", s.log.slice(0, 25).map(e =>
+    `<li class="${e.level}"><span class="t">${clockText(e.time)}</span><span>${esc(e.message)}</span></li>`).join(""));
 }
 
 // ------------------------------------------------------------------ interaction
+for (const id of ["arrQueue", "depQueue"]) {
+  $(id).addEventListener("click", (e) => {
+    if (e.target.closest("button")) return;
+    const li = e.target.closest("li[data-cs]");
+    if (li) { selected = li.dataset.cs; openFlight(li.dataset.cs); }
+  });
+}
 canvas.addEventListener("click", (e) => {
   const r = canvas.getBoundingClientRect();
   const x = e.clientX - r.left, y = e.clientY - r.top;
   let best = null, bestD = 16;
   for (const h of hits) { const d = Math.hypot(h.x - x, h.y - y); if (d < bestD) { best = h; bestD = d; } }
-  selected = best ? best.callsign : null;
-  renderDetail();
+  if (!best) for (const g of gateHits) { const d = Math.hypot(g.x - x, g.y - y); if (d < 9 && d < bestD) { best = g; bestD = d; } }
+  if (best) { selected = best.callsign; openFlight(best.callsign); }
 });
 $("pauseBtn").onclick = () => post("control", { action: state && state.paused ? "resume" : "pause" }).catch(() => {});
 document.querySelectorAll("#speedBtns button").forEach(b => b.onclick = () => post("control", { speed: b.dataset.speed }).catch(() => {}));

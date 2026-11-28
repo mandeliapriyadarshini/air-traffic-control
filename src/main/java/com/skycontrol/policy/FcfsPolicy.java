@@ -11,9 +11,8 @@ public class FcfsPolicy implements SchedulingPolicy {
 
     @Override
     public int compare(Flight a, Flight b) {
-        int byTime = Long.compare(a.getQueuedAt(), b.getQueuedAt());
-        if (byTime != 0) return byTime;
-        return Long.compare(a.getSeq(), b.getSeq());   // same minute: earlier-created flight first
+        // queue tickets are handed out in joining order (and again when a flight is sent to the back)
+        return Long.compare(a.getQueueTicket(), b.getQueueTicket());
     }
 
     @Override public String getName() { return "FCFS"; }

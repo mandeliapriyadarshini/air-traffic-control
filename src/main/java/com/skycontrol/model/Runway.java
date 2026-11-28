@@ -89,6 +89,8 @@ public class Runway implements JsonSerializable {
     public long getMinutesUsed() { return minutesUsed; }
     public int getMovements() { return movements; }
     public long getClosedUntil() { return closedUntil; }
+    public WakeCategory getLastWake() { return lastWake; }
+    public long getLastStartAt() { return lastStartAt; }
 
     @Override
     public Map<String, Object> toJson() {
@@ -100,6 +102,7 @@ public class Runway implements JsonSerializable {
         m.put("currentKind", current == null ? null : current.getKind());
         m.put("busyUntil", busyUntil);
         m.put("lastWake", lastWake);
+        m.put("lastStart", lastStartAt);
         m.put("movements", movements);
         m.put("minutesUsed", minutesUsed);
         return m;

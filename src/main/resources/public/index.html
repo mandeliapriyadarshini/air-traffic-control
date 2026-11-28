@@ -26,11 +26,12 @@
     <div class="panel radar-wrap" style="padding:0">
       <canvas id="radar"></canvas>
       <div class="legend">
-        <span><i style="background:#1d1d1f"></i>Arrival</span>
-        <span><i style="background:#fff;border:2px solid #1d1d1f"></i>Departure</span>
-        <span><i style="background:#d97706"></i>Low fuel</span>
-        <span><i style="background:#c8102e"></i>MAYDAY</span>
+        <span><i style="background:#1d4ed8"></i>Arrival</span>
+        <span><i style="background:#fff;border:2px solid #0b2559"></i>Departure</span>
+        <span><i style="background:#c96a00"></i>Low fuel</span>
+        <span><i style="background:#d6182c"></i>MAYDAY</span>
       </div>
+      <div class="radar-hint">Click a plane or a parked aircraft for details</div>
     </div>
 
     <div class="col">
@@ -50,7 +51,7 @@
         </div>
       </div>
 
-      <div class="panel detail hidden" id="detail"></div>
+      <div class="manual-banner hidden" id="manualBanner">MANUAL CONTROL · nothing lands or takes off until you clear it. Use the 30L / 30R buttons below, or click a plane.</div>
 
       <div class="panel">
         <div class="panel-head"><h3>Landing queue</h3><span class="muted" id="arrCount"></span></div>

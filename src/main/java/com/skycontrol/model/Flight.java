@@ -21,6 +21,8 @@ public class Flight implements JsonSerializable {
     public static final int RESERVE_FUEL_MINUTES = 5;
     /** Shared counter: a smaller sequence number means the flight was created earlier. */
     private static final AtomicLong NEXT_SEQ = new AtomicLong(1);
+    /** Hands out queue tickets: a smaller ticket means the flight is further forward in its queue. */
+    private static final AtomicLong NEXT_TICKET = new AtomicLong(1);
 
     private final long seq;
     private final String callsign;
@@ -43,6 +45,12 @@ public class Flight implements JsonSerializable {
     private long gateArrivalAt = -1;
     private long finishedAt = -1;          // departed or diverted
     private String linkedCallsign;         // EK512 (arrival) <-> EK513 (its departure)
+    private long queueTicket = -1;         // place in the runway queue (see takeQueueTicket)
+
+    // a filed flight plan can fix the return flight in advance
+    private String returnCallsign;
+    private String returnDestination;
+    private long plannedDepartureAt = -1;
 
     private Flight(String callsign, String airline, Aircraft aircraft, FlightKind kind, String otherAirport,
                    FlightStatus status, int fuelMinutes, long createdAt, long expectedAt) {
@@ -67,8 +75,11 @@ public class Flight implements JsonSerializable {
 
     /** The departure created when an arrived aircraft finishes its turnaround (EK512 -> EK513). */
     public static Flight departureFrom(Flight arrival, String destination, long now) {
-        Flight d = new Flight(nextCallsign(arrival.callsign), arrival.airline, arrival.aircraft,
-                FlightKind.DEPARTURE, destination, FlightStatus.READY_FOR_DEPARTURE, -1, now, now);
+        String callsign = arrival.returnCallsign != null ? arrival.returnCallsign : nextCallsign(arrival.callsign);
+        String to = arrival.returnDestination != null ? arrival.returnDestination : destination;
+        long expected = arrival.plannedDepartureAt >= 0 ? arrival.plannedDepartureAt : now;
+        Flight d = new Flight(callsign, arrival.airline, arrival.aircraft,
+                FlightKind.DEPARTURE, to, FlightStatus.READY_FOR_DEPARTURE, -1, now, expected);
         d.gateId = arrival.gateId;
         d.linkedCallsign = arrival.callsign;
         arrival.linkedCallsign = d.callsign;
@@ -102,6 +113,18 @@ public class Flight implements JsonSerializable {
             return true;
         }
         return false;
+    }
+
+    /** Fixes the return flight from a filed flight plan (EK512 comes back as EK513 to London at 21:10). */
+    public void planReturn(String callsign, String destination, long departureAt) {
+        this.returnCallsign = callsign.toUpperCase();
+        this.returnDestination = destination;
+        this.plannedDepartureAt = departureAt;
+    }
+
+    /** Called when the flight joins a runway queue, or is sent to the back of it. */
+    public void takeQueueTicket() {
+        queueTicket = NEXT_TICKET.getAndIncrement();
     }
 
     public void declareEmergency() {
@@ -148,6 +171,10 @@ public class Flight implements JsonSerializable {
     public long getFinishedAt() { return finishedAt; }
     public String getLinkedCallsign() { return linkedCallsign; }
     public boolean isArrival() { return kind == FlightKind.ARRIVAL; }
+    public long getQueueTicket() { return queueTicket; }
+    public String getReturnCallsign() { return returnCallsign; }
+    public String getReturnDestination() { return returnDestination; }
+    public long getPlannedDepartureAt() { return plannedDepartureAt; }
 
     @Override
     public Map<String, Object> toJson() {
@@ -171,6 +198,11 @@ public class Flight implements JsonSerializable {
         m.put("gateArrival", gateArrivalAt);
         m.put("finishedAt", finishedAt);
         m.put("linked", linkedCallsign);
+        m.put("returnCallsign", returnCallsign);
+        m.put("returnTo", returnDestination);
+        m.put("plannedDeparture", plannedDepartureAt);
+        m.put("turnaround", aircraft.getTurnaroundMinutes());
+        m.put("gateSize", aircraft.getGateSize());
         return m;
     }
 

@@ -39,6 +39,20 @@ public class Gate implements JsonSerializable {
         flight.setGate(id, now);
     }
 
+    /** A filed flight plan can keep the aircraft parked until its planned departure time. */
+    public void holdUntil(long minute) {
+        if (occupant != null && minute > readyAt) readyAt = minute;
+    }
+
+    /** Moves the parked aircraft (and its turnaround timer) to another gate. */
+    public void moveOccupantTo(Gate other) {
+        other.occupant = occupant;
+        other.readyAt = readyAt;
+        other.uses++;
+        occupant.setGate(other.id, occupant.getGateArrivalAt());
+        release();
+    }
+
     public void release() {
         occupant = null;
         readyAt = -1;

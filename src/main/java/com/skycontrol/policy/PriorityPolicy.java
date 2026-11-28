@@ -22,9 +22,7 @@ public class PriorityPolicy implements SchedulingPolicy {
             if (byFuel != 0) return byFuel;
         }
 
-        int byTime = Long.compare(a.getQueuedAt(), b.getQueuedAt());
-        if (byTime != 0) return byTime;
-        return Long.compare(a.getSeq(), b.getSeq());
+        return Long.compare(a.getQueueTicket(), b.getQueueTicket());   // then queue order
     }
 
     @Override public String getName() { return "PRIORITY"; }

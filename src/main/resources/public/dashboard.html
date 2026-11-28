@@ -103,13 +103,14 @@
 
       <!-- runways -->
       <div class="panel wide">
-        <div class="panel-head"><h3>Runways · who's next</h3></div>
+        <div class="panel-head"><h3>Runways · who's next</h3><span class="muted" id="rwHint" style="font-size:12px"></span></div>
         <div id="runways"></div>
       </div>
 
       <!-- gates -->
       <div class="panel">
         <div class="panel-head"><h3>Gates</h3><span class="muted" id="gateCount"></span></div>
+        <p class="muted" style="font-size:12px;margin:-6px 0 10px">Click a parked aircraft to open it (move gate, see its turnaround).</p>
         <div class="gates" id="gates"></div>
       </div>
 
@@ -131,11 +132,17 @@
         <div id="expOut" class="empty">Click "Run experiment" to compare the two policies.</div>
       </div>
 
-      <!-- exports -->
+      <!-- score and reports -->
       <div class="panel">
-        <div class="panel-head"><h3>Reports</h3></div>
-        <p class="muted" style="font-size:13px">Every landing, take-off and diversion is saved to the SQLite database as it happens.</p>
-        <button class="ghost" id="flightsCsv" style="width:100%">Download flights report (CSV)</button>
+        <div class="panel-head"><h3>Controller score</h3><span class="badge b-normal" id="modeBadge">AUTO</span></div>
+        <div class="big-score" id="bigScore">0</div>
+        <p class="muted" style="font-size:12px;margin:2px 0 10px">Manual mode only: +10 on-time landing, +5 on-time take-off, −15 unsafe clearance, −40 diversion.</p>
+        <ul class="points" id="points"></ul>
+        <div class="actions" style="margin-top:12px">
+          <button class="ghost small" id="reportBtn">Export report…</button>
+          <button class="ghost small" id="flightsCsv">Flights CSV</button>
+        </div>
+        <p class="muted" style="font-size:12px;margin:8px 0 0">Every landing, take-off and diversion is also saved to the SQLite database as it happens.</p>
       </div>
     </div>
   </main>

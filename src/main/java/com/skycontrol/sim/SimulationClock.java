@@ -45,8 +45,18 @@ public class SimulationClock implements Runnable {
         }
     }
 
+    /** A new schedule file was opened: forget the old planned flights and use these. */
+    public synchronized void replaceSchedule(List<ScheduledArrival> newSchedule) {
+        schedule.clear();
+        schedule.addAll(newSchedule);
+    }
+
+    public synchronized int remainingScheduled() {
+        return schedule.size();
+    }
+
     /** Adds every scheduled arrival whose minute has come. */
-    private void releaseScheduled(long minute) {
+    private synchronized void releaseScheduled(long minute) {
         while (!schedule.isEmpty() && schedule.peekFirst().appearMinute() <= minute) {
             ScheduledArrival s = schedule.pollFirst();
             try {

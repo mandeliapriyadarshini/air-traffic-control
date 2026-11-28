@@ -1,6 +1,7 @@
 package com.skycontrol.data;
 
 import com.skycontrol.exceptions.InvalidFlightPlanException;
+import com.skycontrol.exceptions.ScheduleFileException;
 import com.skycontrol.model.AircraftFactory;
 
 import java.io.BufferedReader;
@@ -65,6 +66,33 @@ public final class ScheduleLoader {
                 }
             }
         }
+        list.sort((a, b) -> Integer.compare(a.appearMinute(), b.appearMinute()));
+        return list;
+    }
+
+    /**
+     * Reads a schedule file the user opened in the browser. Unlike load(), this is STRICT:
+     * one bad row and nothing is loaded, so a broken file can never half-replace a run.
+     * @throws ScheduleFileException listing every bad line
+     */
+    public static List<ScheduledArrival> parseStrict(String text) throws ScheduleFileException {
+        List<ScheduledArrival> list = new ArrayList<>();
+        List<String> problems = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        String[] lines = (text == null ? "" : text).split("\\r?\\n");
+        for (int i = 0; i < lines.length; i++) {
+            String line = lines[i].trim();
+            if (line.isEmpty() || line.startsWith("#") || line.toLowerCase().startsWith("appear_minute")) continue;
+            try {
+                ScheduledArrival a = parse(line);
+                if (!seen.add(a.callsign().toUpperCase())) throw new InvalidFlightPlanException(a.callsign() + " appears twice");
+                list.add(a);
+            } catch (InvalidFlightPlanException e) {
+                problems.add("Line " + (i + 1) + ": " + e.getMessage() + ".");
+            }
+        }
+        if (list.isEmpty() && problems.isEmpty()) problems.add("The file has no flights in it.");
+        if (!problems.isEmpty()) throw new ScheduleFileException(problems);
         list.sort((a, b) -> Integer.compare(a.appearMinute(), b.appearMinute()));
         return list;
     }

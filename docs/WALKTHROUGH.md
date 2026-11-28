@@ -38,7 +38,10 @@ Every simulated minute, in this order:
 4. Finished turnarounds become departures and join the queue.
 5. Airborne arrivals burn fuel (raise priority, or divert).
 6. Arrivals that reached the airport join the landing queue.
-7. Every free runway gets its next flight from the scheduler.
+7. **Auto mode:** every free runway gets its next flight from the scheduler.
+   **Manual mode:** nothing is cleared; the flights wait until the controller clears them.
+
+(Step 0 runs first: filed flight plans whose aircraft is now 25 minutes away appear on radar.)
 
 ## 5. The scheduler and the two policies
 
@@ -117,7 +120,31 @@ Result at 30 arrivals/hour for 4 hours (seed 7):
 
 **Interpretation:** Priority saves aircraft that are short of fuel by letting them jump ahead, so fewer divert and the emergency lands almost at once. The planes that get overtaken wait a little longer, so average delay rises slightly. Safety improves at a small cost in punctuality, which is why real controllers prioritise this way.
 
+## 9b. Stage 8: the user as the controller
+
+**Manual mode.** `SimulationEngine` has a `ControlMode` (AUTO or MANUAL). In MANUAL, step 7 of the tick is skipped and the user calls `clearFlight(callsign, runway)`. It checks, in order:
+1. the flight is actually waiting in a queue (not still approaching or already parked)
+2. the runway is open (`RunwayClosedException`)
+3. nobody is on the runway
+4. the wake gap behind the last aircraft has passed. If not, it throws `WakeSeparationException`, which carries `safeAt`, so the message can say "safe at 18:26"
+
+Checks 3 and 4 are *unsafe* clearances: the `Scoreboard` takes off 15 points. This is the same `Runway.earliestStartFor()` the automatic scheduler uses, so manual and auto follow the same safety rule.
+
+**Score.** `Scoreboard` only counts in manual mode: +10 on-time landing (≤ 15 min late), +5 on-time take-off, −15 unsafe clearance, −40 diversion. It keeps the last 12 changes for the Operations page.
+
+**Flight details window.** One window in `common.js`, used by all three pages. Each button is enabled only when the engine would allow it (for example, "Divert" only for arrivals still in the air), and the engine checks again anyway, so a stale button can never break the rules.
+- *Send to back*: each queued flight has a **queue ticket**. Both policies sort by ticket after priority, so taking a new ticket moves the flight behind everyone of the same priority (a MAYDAY still goes first).
+- *Move gate*: `Gate.moveOccupantTo()` moves the aircraft **and its turnaround timer**; the new gate must be free and big enough.
+
+**Flight plans.** `FlightPlanValidator` reads the form and collects **every** mistake into a map (box name → message), then throws one `FlightPlanException`. So the user sees all the red boxes at once instead of fixing them one by one. It checks: flight-number format (regex), HH:MM format, time not in the past, enough fuel, return number different and unused, and departure after `landing + taxi + turnaround` for that aircraft. The plan is stored in the engine and released 25 minutes before its arrival; when the turnaround ends, the aircraft leaves under the **filed** return number and destination, and waits at the gate until its filed time.
+
+**Open schedule.** `ScheduleLoader.parseStrict()` checks the whole file **before** touching the run. Any bad line → `ScheduleFileException` listing every bad line, and nothing changes. If the file is good: export the current run as a report, `engine.reset()`, and give the clock the new schedule.
+
 ## 10. Likely viva questions
+
+- **Why does a refused clearance throw an exception instead of returning false?** The caller must deal with it (show the reason), and the exception carries extra data (`safeAt`). It is an expected problem, so it is a checked `SkyControlException`.
+- **Why check the flight plan on the server if the browser already checks it?** Anyone can send a request without the form. The browser checks are for convenience; the Java validator is the real rule (and it also knows things the browser doesn't, like flight numbers already in use).
+- **Why is a broken schedule file rejected completely?** Loading half a file would leave a run nobody planned. All-or-nothing keeps the airport in a known state.
 
 - **Why is `Aircraft` abstract?** There is no "generic aircraft": every real one is a specific type with its own runway time, gate size and turnaround.
 - **Abstract class or interface?** `Aircraft` shares a field (model), so it's abstract. `SchedulingPolicy` has no shared state, only behaviour, so it's an interface.
