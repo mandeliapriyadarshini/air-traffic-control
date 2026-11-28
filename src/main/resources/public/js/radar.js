@@ -191,13 +191,13 @@ function drawAircraft(f, p) {
   if (emergency) {   // pulsing ring
     const pulse = 10 + (performance.now() / 60) % 14;
     ctx.strokeStyle = "rgba(214,24,44," + (1 - (pulse - 10) / 14) + ")"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(p.x, p.y, pulse, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeRect(p.x - pulse, p.y - pulse, pulse * 2, pulse * 2);
   }
   if (selected === f.callsign) {
     ctx.strokeStyle = RED; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(p.x, p.y, size + 6, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeRect(p.x - size - 6, p.y - size - 6, (size + 6) * 2, (size + 6) * 2);
   }
-  ctx.beginPath(); ctx.arc(p.x, p.y, size, 0, Math.PI * 2);
+  ctx.beginPath(); ctx.rect(p.x - size, p.y - size, size * 2, size * 2);   // square blips, like an old radar screen
   if (f.kind === "DEPARTURE") { ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke(); }
   else { ctx.fillStyle = color; ctx.fill(); }
 

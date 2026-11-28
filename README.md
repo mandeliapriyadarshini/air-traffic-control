@@ -13,7 +13,7 @@ SkyControl simulates a busy two-runway hub airport on a sped-up clock (**1 secon
 - **File a flight plan** (**+ Flight plan**): add your own flight and its return flight. Mistakes show in red: wrong time format, bad flight number, a time in the past, not enough fuel, or a departure before the turnaround is done.
 - **Open schedule / Export report** with normal file pickers. Opening a schedule saves the current run as a report and starts a new one. A broken file shows every bad line and the current run keeps going.
 - **Search and filter** on each board (flight, airline, airport, aircraft) with filters: Active, In the air, On the ground, Finished, Problems.
-- New **red, blue and white** look.
+- New **red, blue and white** look with a retro feel: square boxes with hard shadows, square radar blips, and a pixel mouse arrow and hand like old computers.
 
 | Manual control | Flight details | File a flight plan |
 |---|---|---|
